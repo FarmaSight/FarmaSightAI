@@ -1,18 +1,33 @@
-# FarmaSight AI Service (FastAPI)
+# FarmaSight AI Service
 
-Layanan AI untuk aplikasi FarmaSight (Laravel + Inertia + React). Laravel menyimpan data dan menampilkan
-antarmuka; layanan ini hanya menghitung. **Tanpa data pribadi pasien**: hanya stok, pemakaian, cuaca, dan
-daftar obat per transaksi resep.
+**[Coba aplikasi FarmaSight](https://farmasight-demo.vercel.app/)** · [Repo aplikasi web](https://github.com/FarmaSight/FarmaSight)
 
-## Menjalankan
+Untuk mencoba web, buka **Prediksi obat** lalu **Saran pemesanan**. Kamu langsung masuk sebagai petugas dengan data sintetis. Pilih **Ulangi demo** untuk memulai sesi baru.
+
+Demo web memakai mesin prediksi PHP di repo aplikasi. Repo ini menyediakan layanan FastAPI terpisah untuk menguji prediksi stok, keterkaitan obat, dan simulasi pada data contoh.
+
+## Mencoba API secara lokal
+
+Gunakan Python 3.12 atau 3.13. Dari folder baru, jalankan perintah berikut dengan akun GitHub yang memiliki akses ke repo.
+
 ```bash
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-export FARMASIGHT_API_KEY=string-acak-panjang           # Windows: set FARMASIGHT_API_KEY=...
-uvicorn app.main:app --port 8000
-pytest -q                                               # 35 tes
+git clone https://github.com/FarmaSight/FarmaSightAI.git
+cd FarmaSightAI
+python -m venv .venv
 ```
-Dokumentasi interaktif: http://localhost:8000/docs. Docker: `docker build -t farmasight-ai . && docker run -p 8000:8000 -e FARMASIGHT_API_KEY=... farmasight-ai`.
+
+Aktifkan lingkungan virtual dengan `.\.venv\Scripts\Activate.ps1` di PowerShell atau `source .venv/bin/activate` di macOS dan Linux.
+
+```bash
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+1. Periksa [status layanan](http://127.0.0.1:8000/health). Respons berisi `"status": "ok"`.
+2. Buka [dokumentasi interaktif](http://127.0.0.1:8000/docs). Pilih `GET /v1/demo/dataset` → **Try it out** → **Execute**.
+3. Salin JSON dari **Response body** ke kolom permintaan `POST /v1/predictions`. Klik **Execute** untuk melihat risiko stok dan saran pemesanan per obat.
+
+Bila `FARMASIGHT_API_KEY` diatur, isi header `X-API-Key` pada setiap permintaan `/v1`. Simpan kunci hanya di sisi server. Untuk menjalankan tes, gunakan `python -m pytest -q` dari folder repo.
 
 ## Endpoint (semua /v1 butuh header `X-API-Key` bila FARMASIGHT_API_KEY diatur)
 | Endpoint | Untuk layar | Isi |
@@ -58,7 +73,7 @@ sebagai penyesuaian pasca-model; **eksperimental**, aktif hanya bila riwayat ≥
 menunjukkan `adj` **belum terbukti bermanfaat** dan merugikan obat tidak peka; jangan diaktifkan untuk klaim akurasi. Temuan
 utama studi: cuaca paling jujur dipakai sebagai pemicu peringatan, bukan sumber utama akurasi (batas atas manfaat ≈ 3–5% pada obat peka).
 
-## Integrasi Laravel (ringkas)
+## Contoh integrasi Laravel opsional
 ```php
 // config/services.php: 'farmasight' => ['url' => env('FARMASIGHT_URL'), 'key' => env('FARMASIGHT_API_KEY')]
 $res = Http::withHeaders(['X-API-Key' => config('services.farmasight.key')])
